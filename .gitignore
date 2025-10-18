@@ -40,6 +40,10 @@ build/
 !**/src/main/**/build/
 !**/src/test/**/build/
 
+# JaCoCo coverage reports
+.jacoco/
+*.exec
+
 ### STS ###
 .apt_generated
 .factorypath
@@ -68,3 +72,6 @@ out/
 
 ### VS Code ###
 .vscode/
+
+### Claude Code ###
+.claude/

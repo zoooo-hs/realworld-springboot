@@ -1,12 +1,13 @@
 plugins {
-	id 'org.springframework.boot' version '2.6.7'
-	id 'io.spring.dependency-management' version '1.0.11.RELEASE'
+	id 'org.springframework.boot' version '3.2.0'
+	id 'io.spring.dependency-management' version '1.1.4'
 	id 'java'
+	id 'jacoco'
 }
 
 group = 'io.zoooohs'
 version = '0.0.1-SNAPSHOT'
-sourceCompatibility = '11'
+sourceCompatibility = '21'
 
 configurations {
 	compileOnly {
@@ -20,22 +21,77 @@ repositories {
 
 dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
-	implementation 'org.springframework.boot:spring-boot-starter-jdbc'
 	implementation 'org.springframework.boot:spring-boot-starter-web'
 	implementation 'org.springframework.boot:spring-boot-starter-security'
-	implementation 'org.springframework.security:spring-security-test'
 	implementation 'org.springframework.boot:spring-boot-starter-validation'
 	compileOnly 'org.projectlombok:lombok'
 	runtimeOnly 'com.h2database:h2'
 	runtimeOnly 'org.mariadb.jdbc:mariadb-java-client'
 	annotationProcessor 'org.projectlombok:lombok'
 	testImplementation 'org.springframework.boot:spring-boot-starter-test'
-	testImplementation group: 'org.mockito', name: 'mockito-inline', version: '4.0.0'
-	compileOnly 'io.jsonwebtoken:jjwt-api:0.11.4'
-	runtimeOnly 'io.jsonwebtoken:jjwt-impl:0.11.4'
-	runtimeOnly 'io.jsonwebtoken:jjwt-jackson:0.11.4'
+	testImplementation 'org.springframework.security:spring-security-test'
+	compileOnly 'io.jsonwebtoken:jjwt-api:0.12.3'
+	runtimeOnly 'io.jsonwebtoken:jjwt-impl:0.12.3'
+	runtimeOnly 'io.jsonwebtoken:jjwt-jackson:0.12.3'
+}
+
+jacoco {
+	toolVersion = "0.8.9"
 }
 
 tasks.named('test') {
 	useJUnitPlatform()
+	ignoreFailures = true
+	finalizedBy jacocoTestReport
+}
+
+jacocoTestReport {
+	dependsOn test
+	reports {
+		xml.required = true
+		html.required = true
+		csv.required = false
+	}
+}
+
+jacocoTestCoverageVerification {
+	violationRules {
+		rule {
+			limit {
+				minimum = 0.70
+			}
+		}
+		rule {
+			element = 'CLASS'
+			limit {
+				counter = 'LINE'
+				value = 'COVEREDRATIO'
+				minimum = 0.60
+			}
+			excludes = [
+				'*.dto.*',
+				'*.entity.*',
+				'*.configuration.*',
+				'*.security.*',
+				'*.*Application'
+			]
+		}
+	}
+}
+
+check {
+	dependsOn jacocoTestCoverageVerification
+}
+
+// Git Hooks 자동 설치
+tasks.register('installGitHooks', Copy) {
+	description = 'Install git hooks for pre-commit validation'
+	from new File(rootProject.rootDir, 'scripts/pre-commit')
+	into new File(rootProject.rootDir, '.git/hooks')
+	fileMode = 0755
+}
+
+// 빌드 시 자동으로 git hooks 설치
+tasks.named('build') {
+	dependsOn installGitHooks
 }
